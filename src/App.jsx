@@ -393,13 +393,13 @@ function App() {
   return (
     <MotionConfig reducedMotion="user">
       <div className="min-h-screen overflow-x-clip bg-cream font-sans text-ink selection:bg-lilac">
-        <header className="absolute inset-x-0 top-0 z-30 flex items-center justify-between px-6 py-5">
+        <header className="absolute inset-x-0 top-0 z-30 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-5 sm:px-6">
           <span className="font-serif text-2xl">
             B<span className="italic text-tangerine">&</span>P
           </span>
-          <nav className="flex gap-6 text-sm font-semibold">
+          <nav className="flex gap-3 whitespace-nowrap text-[13px] font-semibold sm:gap-6 sm:text-sm">
             <a href="#como-llegar" className="link">Cómo llegar</a>
-            <a href="#juegos" className="link">Juegos</a>
+            <a href="#juegos" className="link">Nuestra historia</a>
             <a href="#confirmar" className="link">Confirmar</a>
           </nav>
         </header>
@@ -421,8 +421,8 @@ function App() {
             ))}
             <Travel />
             <Countdown />
-            <Games />
             <Playlist />
+            <Games />
             <Gift />
             <Rsvp />
           </div>

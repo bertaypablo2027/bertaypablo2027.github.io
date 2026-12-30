@@ -70,15 +70,27 @@ function rankingSheet() {
   return sheet;
 }
 
+// El mismo nombre cuenta una sola vez, sin distinguir mayúsculas ni espacios de más
+function sameName(name) {
+  return String(name).replace(/^'/, '').trim().replace(/\s+/g, ' ').toLowerCase();
+}
+
 function topScores(game) {
-  return rankingSheet()
+  const best = {};
+  rankingSheet()
     .getDataRange()
     .getValues()
     .slice(1)
     .filter((row) => row[1] === game)
-    .sort((a, b) => b[3] - a[3])
-    .slice(0, 3)
-    .map((row) => ({ name: String(row[2]), score: Number(row[3]) }));
+    .forEach((row) => {
+      const key = sameName(row[2]);
+      if (!best[key] || Number(row[3]) > best[key].score) {
+        best[key] = { name: String(row[2]), score: Number(row[3]) };
+      }
+    });
+  return Object.values(best)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 3);
 }
 
 function addScore(params) {
@@ -91,7 +103,12 @@ function addScore(params) {
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
-    rankingSheet().appendRow([new Date(), game, name, score]);
+    const sheet = rankingSheet();
+    const rows = sheet.getDataRange().getValues();
+    const found = rows.findIndex((row, i) => i > 0 && row[1] === game && sameName(row[2]) === sameName(name));
+    // Cada nombre tiene una fila, que solo cambia si mejora su puntuación
+    if (found === -1) sheet.appendRow([new Date(), game, name, score]);
+    else if (score > Number(rows[found][3])) sheet.getRange(found + 1, 1, 1, 4).setValues([[new Date(), game, name, score]]);
     return reply({ ok: true, top: topScores(game) });
   } finally {
     lock.releaseLock();

@@ -16,6 +16,7 @@ export default {
       fontFamily: {
         serif: ['"Fraunces"', 'serif'],
         sans: ['"DM Sans"', 'sans-serif'],
+        pixel: ['"Press Start 2P"', 'monospace'],
       },
     },
   },

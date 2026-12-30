@@ -1,4 +1,4 @@
-// Reglas del juego, sin dibujo. Todas las medidas son píxeles del juego.
+// Reglas del paintball, sin dibujo. Todas las medidas son píxeles del juego.
 export const W = 180;
 export const H = 260;
 export const POINTS = 10; // puntos por impacto
