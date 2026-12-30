@@ -1,0 +1,49 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-full px-8 py-4 font-semibold transition duration-300 hover:-translate-y-0.5;
+  }
+  .link {
+    @apply inline-flex items-center gap-1 underline decoration-2 underline-offset-8 transition-opacity hover:opacity-60;
+  }
+  .blank {
+    @apply max-w-full rounded-none border-0 border-b-2 border-ink bg-transparent px-1 italic leading-normal placeholder:text-ink/45 focus:border-tangerine focus:outline-none;
+  }
+  /* Difumina los bordes del papel de la acuarela para fundirla con el fondo */
+  .melt {
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 4%, #000 96%, transparent),
+      linear-gradient(to bottom, transparent, #000 4%, #000 96%, transparent);
+    -webkit-mask-composite: source-in;
+    mask-image: linear-gradient(to right, transparent, #000 4%, #000 96%, transparent),
+      linear-gradient(to bottom, transparent, #000 4%, #000 96%, transparent);
+    mask-composite: intersect;
+  }
+  /* Atardecer de otoño: amarillo, naranja y lila sin cortes */
+  .autumn {
+    background: linear-gradient(
+      180deg,
+      #fffbf3 0%,
+      #ffe08a 11%,
+      #ffd07a 24%,
+      #ffbd8a 40%,
+      #f2b8bd 54%,
+      #d3b6ee 68%,
+      #e6d8fb 86%,
+      #fffbf3 100%
+    );
+  }
+}
