@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { AnimatePresence, motion, useMotionValue, useSpring } from 'framer-motion';
 
 // Fotos opcionales: basta con guardar berta.jpg, pablo.jpg y juntos.jpg en src/assets
@@ -11,7 +11,7 @@ const PEOPLE = {
   juntos: { label: 'los dos', photo: photoOf('juntos'), color: 'bg-tangerine' },
 };
 
-/* Los nombres de la portada: al pasar el ratón aparece una foto que lo sigue */
+/* Los nombres de la portada: al pasar el ratón (o tocar, en móvil) aparece una foto */
 export default function Names() {
   const [active, setActive] = useState(null);
   const x = useMotionValue(0);
@@ -19,10 +19,40 @@ export default function Names() {
   const smoothX = useSpring(x, { stiffness: 250, damping: 28 });
   const smoothY = useSpring(y, { stiffness: 250, damping: 28 });
 
+  const [touched, setTouched] = useState(false);
+
+  // En móvil la burbuja se va sola a los dos segundos o al hacer scroll
+  useEffect(() => {
+    if (!touched || !active) return undefined;
+    const hide = () => setActive(null);
+    const timer = setTimeout(hide, 2000);
+    window.addEventListener('scroll', hide, { passive: true });
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('scroll', hide);
+    };
+  }, [touched, active]);
+
   const hover = (who) => ({
-    onPointerLeave: () => setActive(null),
+    onPointerLeave: (e) => {
+      // Al levantar el dedo también se dispara; ahí no hay que ocultarla
+      if (e.pointerType === 'mouse') setActive(null);
+    },
+    onPointerUp: (e) => {
+      if (e.pointerType === 'mouse') return;
+      // Encima del dedo y sin salirse de la pantalla
+      const px = Math.min(Math.max(e.clientX, 56), window.innerWidth - 56);
+      const py = Math.max(e.clientY - 70, 56);
+      x.set(px);
+      y.set(py);
+      smoothX.jump(px);
+      smoothY.jump(py);
+      setTouched(true);
+      setActive(who);
+    },
     onPointerMove: (e) => {
       if (e.pointerType !== 'mouse') return;
+      setTouched(false);
       x.set(e.clientX);
       y.set(e.clientY);
       if (!active) {
@@ -45,11 +75,11 @@ export default function Names() {
         className="font-serif text-[29vw] font-light leading-[0.85] tracking-tighter sm:text-[22vw]"
       >
         <span className="block">
-          <span className="cursor-none" {...hover('berta')}>Berta</span>
+          <span className="cursor-none select-none" {...hover('berta')}>Berta</span>
         </span>
         <span className="block text-right">
-          <span className="cursor-none italic text-tangerine" {...hover('juntos')}>&</span>
-          <span className="cursor-none" {...hover('pablo')}>Pablo</span>
+          <span className="cursor-none select-none italic text-tangerine" {...hover('juntos')}>&</span>
+          <span className="cursor-none select-none" {...hover('pablo')}>Pablo</span>
         </span>
       </motion.h1>
 
