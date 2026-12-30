@@ -8,6 +8,7 @@ import { RSVP_URL } from './config';
 import SongSearch from './SongSearch';
 import Gift from './Gift';
 import Names from './Names';
+import Games from './games/Games';
 
 const WEDDING_DATE = new Date('2027-07-30T18:00:00+02:00');
 
@@ -398,6 +399,7 @@ function App() {
           </span>
           <nav className="flex gap-6 text-sm font-semibold">
             <a href="#como-llegar" className="link">Cómo llegar</a>
+            <a href="#juegos" className="link">Juegos</a>
             <a href="#confirmar" className="link">Confirmar</a>
           </nav>
         </header>
@@ -419,6 +421,7 @@ function App() {
             ))}
             <Travel />
             <Countdown />
+            <Games />
             <Playlist />
             <Gift />
             <Rsvp />
