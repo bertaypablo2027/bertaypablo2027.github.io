@@ -1,5 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { BERTA_Y, GOAL, H, W, newGame, shoot, update } from './logic';
+import { BERTA_Y, H, POINTS, W, newGame, shoot, update } from './logic';
+import { qualifies, useRanking } from '../useRanking';
+import Ranking from '../Ranking';
 import { BERTA, PABLO, drawSprite } from './sprites';
 
 const PAINT = ['#f26b1f', '#bfa2ee', '#ffc53d', '#e2557b'];
@@ -40,16 +42,20 @@ function draw(ctx, game) {
   // Marcador
   ctx.fillStyle = '#33233f';
   ctx.fillRect(0, H - 12, W, 12);
-  for (let i = 0; i < GOAL; i++) {
-    ctx.fillStyle = i < game.hits ? paint(i) : '#6b5a78';
-    ctx.fillRect(6 + i * 14, H - 9, 10, 6);
-  }
+  ctx.fillStyle = '#fff4d6';
+  ctx.font = 'bold 9px monospace';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(`PUNTOS ${game.hits * POINTS}`, 6, H - 6);
 }
 
 export default function Paintball() {
   const canvas = useRef(null);
   const game = useRef(newGame());
-  const [screen, setScreen] = useState('start'); // start | playing | won | lost
+  const [screen, setScreen] = useState('start'); // start | playing | over
+  const { top, save } = useRanking('paintball');
+  const [name, setName] = useState('');
+  const [saving, setSaving] = useState('idle'); // idle | sending | saved | error
+  const score = game.current.hits * POINTS;
 
   useEffect(() => {
     const ctx = canvas.current.getContext('2d');
@@ -70,6 +76,7 @@ export default function Paintball() {
 
   const start = () => {
     game.current = newGame();
+    setSaving('idle');
     setScreen('playing');
   };
 
@@ -88,13 +95,21 @@ export default function Paintball() {
     else g.bertaX = Math.min(Math.max(g.bertaX + (e.key === 'ArrowLeft' ? -8 : 8), 14), W - 14);
   };
 
+  const saveScore = async (e) => {
+    e.preventDefault();
+    if (!name.trim()) return;
+    setSaving('sending');
+    setSaving((await save(name.trim(), score)) ? 'saved' : 'error');
+  };
+
   const message = {
-    start: ['Paintball', 'Así nos conocimos. Toca donde quieras disparar y dale 12 veces a Pablo antes de que te alcance.', 'Jugar'],
-    won: ['¡Le has dado!', 'Pablo acabó lleno de pintura… y enamorado.', 'Jugar otra vez'],
-    lost: ['¡Te ha alcanzado!', 'Este chico no se rinde.', 'Revancha'],
+    start: ['Paintball', 'Así nos conocimos. Toca donde quieras disparar y aguanta todo lo que puedas antes de que Pablo te alcance.', 'Jugar'],
+    over: [`${score} puntos`, '¡Te ha alcanzado! Este chico no se rinde.', 'Jugar otra vez'],
   }[screen];
+  const askName = screen === 'over' && saving !== 'saved' && qualifies(top, score);
 
   return (
+    <div>
     <div className="relative mx-auto w-full" style={{ maxWidth: `min(100%, calc(75vh * ${W} / ${H}))` }}>
       <canvas
         ref={canvas}
@@ -111,9 +126,24 @@ export default function Paintball() {
         <div role="status" className="absolute inset-0 flex flex-col items-center justify-center rounded-2xl bg-ink/80 px-6 text-center text-cream">
           <p className="font-serif text-4xl italic">{message[0]}</p>
           <p className="mt-4">{message[1]}</p>
+          {askName && (
+            <form onSubmit={saveScore} className="mt-6 w-full max-w-[16rem]">
+              <label className="block font-semibold">
+                ¡Entras en el top 3! ¿Cómo te llamas?
+                <input type="text" required maxLength={20} value={name} onChange={(e) => setName(e.target.value)} className="mt-3 w-full rounded-full bg-cream px-4 py-2 text-center text-ink" />
+              </label>
+              <button type="submit" disabled={saving === 'sending'} className="btn mt-3 bg-lilac text-ink disabled:opacity-60">
+                {saving === 'sending' ? 'Guardando…' : 'Guardar puntos'}
+              </button>
+              {saving === 'error' && <p className="mt-2 text-sm">No se han podido guardar. Inténtalo otra vez.</p>}
+            </form>
+          )}
+          {saving === 'saved' && screen === 'over' && <p className="mt-4 font-semibold">¡Guardado en el ranking!</p>}
           <button type="button" onClick={start} className="btn mt-8 bg-sun text-ink">{message[2]}</button>
         </div>
       )}
+    </div>
+    <Ranking top={top} />
     </div>
   );
 }

@@ -3,6 +3,8 @@ const SHEET_NAME = 'Respuestas';
 
 function doPost(e) {
   if (e.parameter.action === 'song') return addSong(e.parameter);
+  if (e.parameter.action === 'ranking') return reply({ ok: true, top: topScores(e.parameter.game) });
+  if (e.parameter.action === 'score') return addScore(e.parameter);
 
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
@@ -51,6 +53,46 @@ function doPost(e) {
       clean(e.parameter.comments, 1000),
     ]);
     return reply({ ok: true });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// Ranking de los minijuegos, en la pestaña "Ranking". Borrad una fila para quitar un nombre.
+function rankingSheet() {
+  const book = SpreadsheetApp.getActiveSpreadsheet();
+  let sheet = book.getSheetByName('Ranking');
+  if (!sheet) {
+    sheet = book.insertSheet('Ranking');
+    sheet.appendRow(['Fecha', 'Juego', 'Nombre', 'Puntos']);
+    sheet.setFrozenRows(1);
+  }
+  return sheet;
+}
+
+function topScores(game) {
+  return rankingSheet()
+    .getDataRange()
+    .getValues()
+    .slice(1)
+    .filter((row) => row[1] === game)
+    .sort((a, b) => b[3] - a[3])
+    .slice(0, 3)
+    .map((row) => ({ name: String(row[2]), score: Number(row[3]) }));
+}
+
+function addScore(params) {
+  const name = clean(params.name, 20);
+  const score = Number(params.score);
+  const game = params.game;
+  if (!name || game !== 'paintball' || !Number.isInteger(score) || score <= 0 || score > 5000) {
+    return reply({ ok: false });
+  }
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    rankingSheet().appendRow([new Date(), game, name, score]);
+    return reply({ ok: true, top: topScores(game) });
   } finally {
     lock.releaseLock();
   }

@@ -1,14 +1,14 @@
 // Reglas del juego, sin dibujo. Todas las medidas son píxeles del juego.
 export const W = 180;
 export const H = 260;
-export const GOAL = 12; // impactos para ganar
+export const POINTS = 10; // puntos por impacto
 export const BERTA_Y = 232;
 const PABLO_START = 34;
 const BALL_SPEED = 230;
 const COOLDOWN = 0.3; // segundos entre disparos
 
 export const newGame = () => ({
-  status: 'playing', // playing | won | lost
+  status: 'playing', // playing | over
   hits: 0,
   time: 0,
   cooldown: 0,
@@ -43,7 +43,7 @@ export function update(game, dt, random = Math.random) {
     p.dir = -p.dir;
     p.turnIn = 0.7 + random() * 1.6;
   }
-  p.x += p.dir * (26 + game.hits * 2.5) * dt;
+  p.x += p.dir * Math.min(26 + game.hits * 2.5, 90) * dt;
   if (p.x < 14 || p.x > W - 14) {
     p.x = Math.min(Math.max(p.x, 14), W - 14);
     p.dir = -p.dir;
@@ -57,16 +57,18 @@ export function update(game, dt, random = Math.random) {
       game.hits += 1;
       p.flash = 0.25;
       p.splats.push({ dx: ball.x - p.x, dy: ball.y - p.y, color: ball.color });
+      if (p.splats.length > 14) p.splats.shift();
       p.y = Math.max(PABLO_START, p.y - 11); // el impacto le echa atrás
       return false;
     }
     if (ball.y < 6 || ball.x < 2 || ball.x > W - 2) {
       game.marks.push({ x: ball.x, y: Math.max(ball.y, 6), color: ball.color });
+      if (game.marks.length > 40) game.marks.shift();
       return false;
     }
     return true;
   });
 
-  if (game.hits >= GOAL) game.status = 'won';
-  else if (p.y >= BERTA_Y - 20) game.status = 'lost';
+  // La partida acaba cuando Pablo llega hasta Berta
+  if (p.y >= BERTA_Y - 20) game.status = 'over';
 }
